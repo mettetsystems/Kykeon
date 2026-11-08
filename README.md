@@ -36,6 +36,16 @@ Model files are never removed by `make stop`. Both services bind to loopback;
 ports 5173 and 8765 match the existing frontend proxy. These commands run the
 local development app, not a production deployment.
 
+## Ask Maya about a node
+
+At startup Kykeon checks Project Maya at `http://127.0.0.1:8080` and, when
+compatible, uses its model for **Ask about this tool** in the selected node's
+sidebar. Maya is externally managed; its absence does not block startup.
+The assistant can search arXiv abstracts and show academic source links.
+Search keywords leave the machine when the search checkbox is enabled (the
+default). This does not change workflow execution or Simulation defaults.
+See [Maya Q&A setup, API, privacy, and limitations](docs/node-assistant.md).
+
 ## Run the workbench
 
 Requires Node.js 22+ and npm.

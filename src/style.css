@@ -1389,3 +1389,16 @@ nav button {
   padding: 3px 5px;
 }
 
+
+.node-assistant { margin: 16px 0; padding: 14px; border: 1px solid #394251; border-radius: 10px; background: #171c25; overflow-wrap: anywhere; }
+.node-assistant h4 { margin: 0 0 10px; }
+.node-assistant p { font-size: 12px; line-height: 1.6; }
+.node-assistant label { display: block; font-size: 12px; margin-top: 12px; }
+.node-assistant textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px; background: #10151d; color: #e7edf5; border: 1px solid #566276; border-radius: 6px; resize: vertical; font: inherit; }
+.node-assistant .assistant-search { display: flex; gap: 8px; align-items: center; }
+.node-assistant .assistant-search input { width: auto; }
+.node-assistant .assistant-note { color: #aab6c8; font-size: 11px; }
+.node-assistant .assistant-answer { white-space: pre-wrap; }
+.node-assistant .assistant-error { color: #ffb9ae; }
+.node-assistant a { color: #a8caff; }
+.node-assistant button { padding: 7px 10px; }

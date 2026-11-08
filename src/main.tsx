@@ -1,3 +1,4 @@
+import { NodeAssistant } from "./node-assistant";
 import { capabilityLabels } from "./capabilities";
 import { LocalCheckpointPanel, TensorDetails, formatBytes } from "./local-panel";
 import {
@@ -1292,6 +1293,7 @@ function App() {
                     </details>
                   </div>
                 )}
+                <NodeAssistant key={`qa-${active.id}`} id={def.id} name={def.name} description={JSON.stringify({ description: def.description, capabilities: capabilityLabels(def), controls: def.fields.map(({ label, help, projected }) => ({ label, help, projected })), help })} />
                 {def.kind === "surgery" && (
                   <div className="help-card projected-notice">
                     <strong>Projected configuration</strong>

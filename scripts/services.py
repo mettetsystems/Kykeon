@@ -71,6 +71,9 @@ def supervise() -> int:
         env['KYKEON_PORT'] = '8765'
         env.setdefault('KYKEON_MODEL_ROOTS', str(ROOT / '.kykeon/models'))
         env.setdefault('KYKEON_ARTIFACT_ROOT', str(ROOT / '.kykeon/artifacts'))
+        # Bounded discovery only: never start or stop the externally managed Maya server.
+        subprocess.run([str(ROOT / '.venv/bin/python'), '-m', 'kykeon_backend.assistant'],
+                       cwd=ROOT, env=env, check=True, timeout=15)
         commands = [
             ('backend', [str(ROOT / '.venv/bin/python'), '-m', 'kykeon_backend']),
             ('frontend', ['node', str(ROOT / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5173', '--strictPort']),

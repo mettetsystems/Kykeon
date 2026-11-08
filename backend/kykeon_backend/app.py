@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
+from .assistant import Assistant, router as assistant_router
 from .config import Settings
 from .devices import list_devices, nvidia_smi_report, resolve_device
 from .errors import CancelledJob, Forbidden, KykeonError
@@ -68,13 +69,18 @@ def create_app(settings: Settings) -> FastAPI:
     roots = readable_roots(settings)
     jobs = JobManager(settings, registry, roots)
 
+    assistant = Assistant()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        await assistant.probe()
         yield
         jobs.shutdown()
 
     app = FastAPI(title="Kykeon local execution", version=__version__, lifespan=lifespan)
     app.state.jobs = jobs
+    app.state.assistant = assistant
+    app.include_router(assistant_router(assistant))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.allowed_origins),
