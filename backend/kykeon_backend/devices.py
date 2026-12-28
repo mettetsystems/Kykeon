@@ -6,6 +6,36 @@ from typing import Any
 from .errors import DeviceUnavailable
 
 
+def _uuid_key(value: str) -> str:
+    text = value.strip().lower()
+    return text[4:] if text.startswith("gpu-") else text
+
+
+def nvml_memory_by_uuid() -> dict[str, dict[str, int]]:
+    """Read free and used memory without assuming nvidia-smi index order."""
+    try:
+        import pynvml
+    except ImportError:
+        return {}
+    try:
+        pynvml.nvmlInit()
+        found: dict[str, dict[str, int]] = {}
+        for index in range(pynvml.nvmlDeviceGetCount()):
+            handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+            uuid = pynvml.nvmlDeviceGetUUID(handle)
+            if isinstance(uuid, bytes):
+                uuid = uuid.decode()
+            memory = pynvml.nvmlDeviceGetMemoryInfo(handle)
+            found[_uuid_key(str(uuid))] = {
+                "free_memory_bytes": int(memory.free),
+                "used_memory_bytes": int(memory.used),
+                "total_memory_bytes": int(memory.total),
+            }
+        return found
+    except Exception:
+        return {}
+
+
 def nvidia_smi_report() -> dict[str, Any]:
     try:
         completed = subprocess.run(
@@ -61,6 +91,7 @@ def list_devices() -> dict[str, Any]:
                 "blocked, or incompatible with this PyTorch build."
             )
     else:
+        nvml = nvml_memory_by_uuid()
         for index in range(torch.cuda.device_count()):
             props = torch.cuda.get_device_properties(index)
             name = props.name
@@ -68,13 +99,18 @@ def list_devices() -> dict[str, Any]:
             minor = int(props.minor)
             arch = f"sm_{major}{minor}"
             supported = arch in arch_list if arch_list else False
+            uuid = str(getattr(props, "uuid", ""))
+            observed = nvml.get(_uuid_key(uuid), {})
             devices.append(
                 {
                     "id": f"cuda:{index}",
                     "kind": "cuda",
                     "name": name,
-                    "uuid": str(getattr(props, "uuid", "")),
+                    "uuid": uuid,
                     "total_memory_bytes": int(props.total_memory),
+                    "free_memory_bytes": observed.get("free_memory_bytes"),
+                    "used_memory_bytes": observed.get("used_memory_bytes"),
+                    "memory_source": "nvml" if observed else "unavailable",
                     "compute_capability": f"{major}.{minor}",
                     "architecture": arch,
                     "pytorch_supports_architecture": supported,

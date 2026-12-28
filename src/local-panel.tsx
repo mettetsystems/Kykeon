@@ -58,6 +58,9 @@ export function LocalCheckpointPanel({
             <option key={device.id} value={device.id}>
               {device.name} · {device.id}
               {device.is_rtx_5090 ? " · RTX 5090" : ""}
+              {typeof device.free_memory_bytes === "number"
+                ? ` · ${formatBytes(device.free_memory_bytes)} free`
+                : ""}
             </option>
           ))}
         </select>
@@ -93,6 +96,9 @@ export function LocalCheckpointPanel({
             <small>
               {registration.architecture} · real checkpoint ·{" "}
               {registration.eligible_tensors.length} projections
+              {registration.tokenizer?.backend
+                ? ` · ${registration.tokenizer.backend} tokenizer`
+                : ""}
             </small>
           </span>
         </button>

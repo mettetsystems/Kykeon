@@ -78,6 +78,7 @@ class Registry:
             "eligible_tensors": inspection["eligible_tensors"],
             "tensors": inspection["tensors"],
             "memory_estimate": inspection["memory_estimate"],
+            "tokenizer": inspection.get("tokenizer"),
         }
 
 

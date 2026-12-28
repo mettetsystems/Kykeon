@@ -24,6 +24,7 @@ COPY_FILES = {
     "tokenizer_config.json",
     "special_tokens_map.json",
     "tokenizer.model",
+    "tiktoken.model",
     "model.safetensors.index.json",
     "chat_template.jinja",
 }
@@ -328,6 +329,9 @@ def inspect_checkpoint(directory: Path, roots: list[Path] | tuple[Path, ...] | N
     classified = [classify_tensor(row, tied) for row in rows]
     total_bytes = sum(path.stat().st_size for path in directory.iterdir() if path.is_file())
     parameter_count = sum(row["parameters"] for row in rows)
+    from .tokenizer_support import load_checkpoint_tokenizer
+
+    _tokenizer, tokenizer = load_checkpoint_tokenizer(directory)
     return {
         "architecture": "LlamaForCausalLM",
         "model_type": "llama",
@@ -345,6 +349,7 @@ def inspect_checkpoint(directory: Path, roots: list[Path] | tuple[Path, ...] | N
         "tensors": classified,
         "eligible_tensors": [row for row in classified if row["eligible"]],
         "native_dtype": _dominant_dtype(classified),
+        "tokenizer": tokenizer,
         "memory_estimate": memory_estimate(config, classified, prompt_tokens=None, max_new_tokens=None),
         "raw_config_keys": sorted(config.keys()),
     }

@@ -87,6 +87,8 @@ PYTHONPATH=backend .venv/bin/python -m kykeon_backend
 
 The API listens on `127.0.0.1:8765`. Vite proxies `/api` to it. Each page session starts in Simulation. Importing or loading a saved workflow returns to Simulation until you explicitly choose Local. A remembered device is matched by GPU UUID, not by CUDA index. Checkpoint files, safetensors index entries, and tokenizer path references must stay inside the configured roots. Local execution follows one connected chain and rejects a dangling branch. CPU jobs do not initialize CUDA.
 
+Registration loads the checkpoint tokenizer locally. A `tokenizer.json` uses the `tokenizers` library. A SentencePiece `tokenizer.model` needs `sentencepiece` and `protobuf`. A tiktoken `tokenizer.model` or `tiktoken.model` needs `tiktoken`. A missing library is reported by name; Kykeon does not download a tokenizer or substitute another one. GPU free memory is read through NVML and matched to the PyTorch device by UUID, because `nvidia-smi` index order and PyTorch index order can differ.
+
 ```bash
 npm run test:backend
 ```
