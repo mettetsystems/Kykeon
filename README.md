@@ -38,10 +38,10 @@ local development app, not a production deployment.
 
 ## Ask Maya about a node
 
-At startup Kykeon checks Project Maya at `http://127.0.0.1:8080` and, when
-compatible, uses its model for **Ask about this tool** in the selected node's
-sidebar. Maya is externally managed; its absence does not block startup.
+At startup Kykeon checks vLLM Junction at `http://127.0.0.1:8088` (`/v1`, model `junctions/auto`) and, when compatible, uses it for **Ask about this tool**. Set `KYKEON_MAYA_URL=http://127.0.0.1:8080` to use the optional Maya server instead. The chat endpoint is externally managed; its absence does not block startup. Local workflow execution still loads checkpoints in-process.
 The assistant can search arXiv abstracts and show academic source links.
+
+If you plan to run multiple tools concurrently, consider using a Model as a Service, such as the central vLLM Junction endpoint at http://127.0.0.1:8088, instead of loading multiple individually managed models.
 Search keywords leave the machine when the search checkbox is enabled (the
 default). This does not change workflow execution or Simulation defaults.
 See [Maya Q&A setup, API, privacy, and limitations](docs/node-assistant.md).
@@ -86,6 +86,8 @@ PYTHONPATH=backend .venv/bin/python -m kykeon_backend
 ```
 
 The API listens on `127.0.0.1:8765`. Vite proxies `/api` to it. Each page session starts in Simulation. Importing or loading a saved workflow returns to Simulation until you explicitly choose Local. A remembered device is matched by GPU UUID, not by CUDA index. Checkpoint files, safetensors index entries, and tokenizer path references must stay inside the configured roots. Local execution follows one connected chain and rejects a dangling branch. CPU jobs do not initialize CUDA.
+
+Registration loads the checkpoint tokenizer locally. A `tokenizer.json` uses the `tokenizers` library. A SentencePiece `tokenizer.model` needs `sentencepiece` and `protobuf`. A tiktoken `tokenizer.model` or `tiktoken.model` needs `tiktoken`. A missing library is reported by name; Kykeon does not download a tokenizer or substitute another one. GPU free memory is read through NVML and matched to the PyTorch device by UUID, because `nvidia-smi` index order and PyTorch index order can differ.
 
 ```bash
 npm run test:backend

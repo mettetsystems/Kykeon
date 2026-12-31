@@ -72,18 +72,14 @@ def release_slot(slot: dict[str, Any], device) -> None:
 
 def load_llama(path: Path, device, dtype_name: str, roots: list[Path] | tuple[Path, ...] | None = None):
     import torch
-    from transformers import AutoTokenizer, LlamaForCausalLM
+    from transformers import LlamaForCausalLM
+
+    from .tokenizer_support import load_checkpoint_tokenizer
 
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     path = assert_checkpoint_contained(path, tuple(roots) if roots is not None else (path,))
-    tokenizer = AutoTokenizer.from_pretrained(
-        path,
-        local_files_only=True,
-        trust_remote_code=False,
-    )
-    if tokenizer.pad_token_id is None and tokenizer.eos_token is not None:
-        tokenizer.pad_token = tokenizer.eos_token
+    tokenizer, _summary = load_checkpoint_tokenizer(path)
     dtype = _torch_dtype(dtype_name)
     try:
         model = LlamaForCausalLM.from_pretrained(
@@ -590,10 +586,10 @@ def _measurement_summary(metrics: dict[str, Any]) -> dict[str, Any]:
 
 
 def tokenize_preflight(directory: Path, roots, inspection: dict[str, Any], prompt: str, max_new_tokens: int, selected) -> dict[str, Any]:
-    from transformers import AutoTokenizer
+    from .tokenizer_support import load_checkpoint_tokenizer
 
     directory = assert_checkpoint_contained(directory, roots)
-    tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True, trust_remote_code=False)
+    tokenizer, _summary = load_checkpoint_tokenizer(directory)
     prompt_tokens = len(tokenizer(prompt, add_special_tokens=True)["input_ids"])
     config = dict(inspection["config"])
     config["compute_dtype"] = inspection.get("native_dtype")

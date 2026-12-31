@@ -26,11 +26,13 @@ def test_probe_selects_model_without_generation(monkeypatch):
     paths = []
     def handle(request):
         paths.append(request.url.path)
-        return httpx.Response(200, json={'data': [{'id': 'maya-test'}]} if request.url.path == '/v1/models' else {'model_alias': 'maya-test', 'default_generation_settings': {'n_ctx': 32768}})
+        if request.url.path == '/v1/models':
+            return httpx.Response(200, json={'data': [{'id': 'junctions/auto'}, {'id': 'maya-test'}]})
+        return httpx.Response(404, json={'error': 'no props'})
     install_transport(monkeypatch, handle)
     status = asyncio.run(Assistant().probe())
-    assert status['available'] and status['model'] == 'maya-test'
-    assert sorted(paths) == ['/props', '/v1/models']
+    assert status['available'] and status['model'] == 'junctions/auto'
+    assert '/v1/models' in paths
 
 
 @pytest.mark.parametrize('mode', ['offline', 'malformed', 'mismatch', 'disabled', 'remote'])

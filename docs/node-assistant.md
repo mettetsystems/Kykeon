@@ -66,8 +66,8 @@ Export variables before `make start` (restart Kykeon after changing them):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `KYKEON_QA_ENABLED` | `1` | Set `0` to disable discovery and Q&A. |
-| `KYKEON_MAYA_URL` | `http://127.0.0.1:8080` | Loopback HTTP origin only; optional trailing `/v1` is normalized. |
-| `KYKEON_QA_MODEL` | advertised alias | Optional explicit model; must match server metadata. |
+| `KYKEON_MAYA_URL` | `http://127.0.0.1:8088` | Loopback HTTP origin only; optional trailing `/v1` is normalized. Default is vLLM Junction. |
+| `KYKEON_QA_MODEL` | `junctions/auto` | Chat model id. Must be advertised by `GET /v1/models`. |
 | `KYKEON_QA_PROBE_TIMEOUT` | `3` | Discovery deadline, seconds, clamped to 0.1–10. |
 | `KYKEON_QA_TIMEOUT` | `120` | Entire answer deadline including searches, seconds, clamped to 5–300. |
 

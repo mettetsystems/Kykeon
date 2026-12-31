@@ -7,6 +7,9 @@ export type LocalDevice = {
   uuid?: string;
   is_rtx_5090?: boolean;
   total_memory_bytes?: number;
+  free_memory_bytes?: number | null;
+  used_memory_bytes?: number | null;
+  memory_source?: string;
   note?: string;
   pytorch_supports_architecture?: boolean;
 };
@@ -28,6 +31,12 @@ export type LocalRegistration = {
   parameter_count: number;
   directory_bytes: number;
   native_dtype: string | null;
+  tokenizer?: {
+    backend: string;
+    source: string;
+    class_name?: string;
+    vocab_size?: number;
+  } | null;
   eligible_tensors: LocalTensor[];
   tensors: LocalTensor[];
   memory_estimate: {
