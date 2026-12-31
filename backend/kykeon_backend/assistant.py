@@ -51,8 +51,8 @@ Keep answers focused and readable. Do not expose hidden reasoning.'''
 class Assistant:
     def __init__(self):
         self.enabled = os.getenv('KYKEON_QA_ENABLED', '1') != '0'
-        self.endpoint = os.getenv('KYKEON_MAYA_URL', 'http://127.0.0.1:8080').rstrip('/').removesuffix('/v1')
-        self.preferred_model = os.getenv('KYKEON_QA_MODEL', '')
+        self.endpoint = os.getenv('KYKEON_MAYA_URL', 'http://127.0.0.1:8088').rstrip('/').removesuffix('/v1')
+        self.preferred_model = os.getenv('KYKEON_QA_MODEL', 'junctions/auto')
         self.timeout = min(300, max(5, float(os.getenv('KYKEON_QA_TIMEOUT', '120'))))
         self.probe_timeout = min(10, max(0.1, float(os.getenv('KYKEON_QA_PROBE_TIMEOUT', '3'))))
         self.state = {'available': False, 'endpoint': self.endpoint, 'model': None, 'reason': 'Not checked yet.'}
@@ -64,7 +64,7 @@ class Assistant:
     def local_url(self):
         url = urlsplit(self.endpoint)
         if url.scheme != 'http' or url.hostname not in {'127.0.0.1', 'localhost', '::1'} or url.username or url.password or url.path or url.query or url.fragment:
-            raise ValueError('Maya URL must be a loopback HTTP origin, e.g. http://127.0.0.1:8080.')
+            raise ValueError('Chat URL must be a loopback HTTP origin, e.g. http://127.0.0.1:8088.')
 
     async def probe(self):
         self.state = {'available': False, 'endpoint': self.endpoint, 'model': None, 'reason': 'Maya is disabled.'}
@@ -74,16 +74,24 @@ class Assistant:
             self.local_url()
             async with asyncio.timeout(self.probe_timeout):
                 async with httpx.AsyncClient(trust_env=False, follow_redirects=False) as client:
-                    models, props = await asyncio.gather(client.get(self.endpoint + '/v1/models'), client.get(self.endpoint + '/props'))
-                    models.raise_for_status(); props.raise_for_status()
+                    models = await client.get(self.endpoint + '/v1/models')
+                    models.raise_for_status()
                     ids = [row['id'] for row in models.json()['data'] if isinstance(row, dict) and isinstance(row.get('id'), str)]
-                    metadata = props.json()
-                    model = self.preferred_model or metadata.get('model_alias')
-                    capacity = metadata.get('default_generation_settings', {}).get('n_ctx')
-                    if not model or model not in ids or metadata.get('model_alias') != model or type(capacity) is not int or capacity < 16384:
-                        raise ValueError('Incompatible model metadata: matching model alias and at least 16K context required.')
+                    model = self.preferred_model if self.preferred_model in ids else (ids[0] if ids else '')
+                    capacity = 16384
+                    props = await client.get(self.endpoint + '/props')
+                    if props.status_code == 200:
+                        metadata = props.json()
+                        alias = metadata.get('model_alias')
+                        n_ctx = metadata.get('default_generation_settings', {}).get('n_ctx')
+                        if isinstance(alias, str) and alias in ids and not self.preferred_model:
+                            model = alias
+                        if type(n_ctx) is int:
+                            capacity = n_ctx
+                    if not model or model not in ids or capacity < 16384:
+                        raise ValueError('Incompatible model metadata: an advertised chat model and at least 16K context required.')
                     self.state = {'available': True, 'endpoint': self.endpoint, 'model': model, 'context_tokens': capacity,
-                                  'reason': 'Maya selected for node Q&A. Generation has not been tested by this probe.'}
+                                  'reason': 'OpenAI-compatible chat endpoint selected for node Q&A. Generation has not been tested by this probe.'}
         except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
             self.state['reason'] = 'Maya is unavailable or incompatible. Static node help and workflows remain available. Check the URL, model and server readiness, then retry.'
         return self.state.copy()
